@@ -1,0 +1,14 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.env
+.env.*
+!.env.example
+.DS_Store
+# Dataset may have redistribution limits: do not commit raw files
+**/data/raw/*
+**/data/processed/examples.json
+!**/data/raw/.gitkeep

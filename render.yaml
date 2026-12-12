@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: study-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    healthCheckPath: /health
+    envVars:
+      - {key: VEZILKA_API_KEY, sync: false}
+      - {key: VEZILKA_BASE_URL, value: "https://litellm.vezilka.ai/v1"}
+      - {key: VEZILKA_CHAT_MODEL, value: "qwen4-1"}
+      - {key: VEZILKA_EMBEDDING_MODEL, value: "qwen3-embedding-0.6b"}
+      - {key: EMBEDDING_DIMENSIONS, value: "1024"}
+      - {key: VEZILKA_OCR_MODEL, value: "dots.mocr"}
+      - {key: SUPABASE_URL, sync: false}
+      - {key: SUPABASE_ANON_KEY, sync: false}
+      - {key: SUPABASE_SERVICE_ROLE_KEY, sync: false}
+      - {key: FRONTEND_URL, sync: false}
+  - type: web
+    name: study-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - {type: rewrite, source: /*, destination: /index.html}
+    envVars:
+      - {key: VITE_API_URL, sync: false}
+      - {key: VITE_SUPABASE_URL, sync: false}
+      - {key: VITE_SUPABASE_ANON_KEY, sync: false}
+      - {key: VITE_APP_NAME, value: "StudyLoom"}

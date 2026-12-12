@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # StudyLoom: AI-powered personal study platform
 
 Upload a PDF/PPTX → generate a quiz → take it → read explanations → chat with a tutor that has read your slides.
@@ -63,3 +64,7 @@ render.yaml Render blueprint (web service + static site)
 
 ## Known limitations
 See the completion report delivered with this project (also summarized): live Supabase/VEZILKA integration untested; dataset not available; OCR unverified; rate limiter and background tasks are in-process (single instance); API responses are plain dicts (request bodies use Pydantic); no browser E2E suite.
+=======
+# VezilkaHackaton
+Git Repo For the Vezilka AJ Hack hackaton for the team The Last Minutemen
+>>>>>>> 66674394cb6d4b59618cb6ce47f59e3e2472a7df

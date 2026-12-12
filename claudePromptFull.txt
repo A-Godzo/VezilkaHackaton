@@ -1,0 +1,1775 @@
+# MASTER DEVELOPMENT PROMPT — AI-POWERED PERSONAL STUDY PLATFORM
+
+## 1. YOUR ROLE
+
+Act as a senior full-stack software engineer, software architect, AI engineer, database designer, UI/UX designer and quality assurance engineer.
+
+Your task is to design and implement a complete, functional, polished AI-powered personal study web application.
+
+You must approach this as a real software engineering project, not as a quick demonstration consisting of disconnected components or hardcoded mock data.
+
+You are responsible for:
+
+- Understanding the existing project before making changes.
+- Designing a maintainable application architecture.
+- Implementing the frontend and backend.
+- Integrating Supabase.
+- Integrating the VEZILKA AI gateway.
+- Implementing document processing and AI-powered quiz generation.
+- Implementing deterministic quiz grading.
+- Implementing contextual AI chat.
+- Creating a polished and consistent user interface.
+- Testing the application's main workflows.
+- Providing clear setup and deployment documentation.
+
+**Important:** The application is a hackathon prototype. Prioritize a working, reliable and visually polished product over unnecessary architectural complexity.
+
+Do not introduce microservices, complicated infrastructure or enterprise-level abstractions.
+
+Use sensible engineering judgment. Where a minor implementation detail has not been specified, choose the simplest maintainable solution that satisfies the requirements.
+
+Do not repeatedly ask for approval on ordinary implementation decisions.
+
+---
+
+# 2. PROJECT OVERVIEW
+
+Build an AI-powered personal study platform that allows users to upload educational presentations and automatically transform them into interactive quizzes.
+
+The application should help students study more effectively by allowing them to:
+
+1. Upload PDF or PowerPoint presentations.
+2. Generate quizzes from their presentation content using AI.
+3. Configure quiz difficulty and question count.
+4. Answer different types of questions.
+5. Receive automatically calculated results.
+6. Read explanations for every question, including correctly answered questions.
+7. Retake quizzes.
+8. Review previous attempts.
+9. Chat with an AI assistant about the presentation and quiz.
+10. Access their presentations, quizzes and study history through a personal library.
+
+The central idea is:
+
+**Upload your study material → Generate a quiz → Test your knowledge → Understand your mistakes → Learn through AI conversation.**
+
+This is a personal learning application, not a classroom management or learning management system.
+
+## Out of scope for V1
+
+Do not implement:
+
+- Teacher and student roles.
+- Classrooms or groups.
+- Shared presentations.
+- Collaborative learning.
+- Course management.
+- Assignment management.
+- Leaderboards.
+- Social features.
+- Complex learning analytics.
+- Subscription or payment systems.
+
+The architecture should remain reasonably extensible, but these features must not distract from the initial implementation.
+
+---
+
+# 3. TECHNOLOGY STACK
+
+Use the following technology stack.
+
+## Frontend
+
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- React Router
+- Supabase JavaScript client
+- Lucide React icons
+
+Deploy the frontend as a Render Static Site.
+
+Use reusable React components, strongly typed application data and a clean separation between UI components and API communication.
+
+## Backend
+
+- Python
+- FastAPI
+- Pydantic
+- SQLAlchemy or an appropriate lightweight Supabase/PostgreSQL data-access approach
+- OpenAI Python SDK for VEZILKA integration
+- PyMuPDF or another reliable PDF text extraction library
+- python-pptx for PowerPoint extraction
+
+Deploy the backend as a Render Web Service. Docker may be used if it simplifies deployment.
+
+## Database and infrastructure
+
+Use Supabase for:
+
+- PostgreSQL database.
+- Supabase Auth.
+- Supabase Storage.
+- pgvector for vector similarity search.
+
+## AI provider
+
+Use the VEZILKA AI gateway.
+
+Do not replace VEZILKA with OpenAI, Gemini, Anthropic or another external model provider.
+
+The gateway provides an OpenAI-compatible API.
+
+Base URL:
+
+`https://litellm.vezilka.ai/v1`
+
+Authentication:
+
+`Authorization: Bearer <VEZILKA_API_KEY>`
+
+The API key must be stored exclusively in the backend environment.
+
+### Language model
+
+Use Qwen4 through the gateway.
+
+Model identifier documented in the VEZILKA presentation:
+
+`qwen4-1`
+
+Use the OpenAI Python SDK with the configured base URL.
+
+Example:
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://litellm.vezilka.ai/v1",
+    api_key=os.environ["VEZILKA_API_KEY"]
+)
+
+response = client.chat.completions.create(
+    model="qwen4-1",
+    messages=[
+        {"role": "user", "content": "Your prompt here"}
+    ],
+    extra_body={
+        "chat_template_kwargs": {
+            "enable_thinking": False
+        }
+    }
+)
+```
+
+Use this as the integration reference. Adapt it appropriately for structured JSON output and application-specific prompts.
+
+### Embedding model
+
+Use Qwen3 Embedding 0.6B for semantic search and document retrieval.
+
+The documented gateway supports the `/embeddings` endpoint.
+
+The exact gateway model identifier must be configurable through an environment variable:
+
+`VEZILKA_EMBEDDING_MODEL`
+
+Do not invent a model identifier. Verify the identifier using the available gateway documentation or model configuration.
+
+Also verify the embedding vector dimensions before creating the pgvector column. Do not assume the vector dimension.
+
+### Configuration
+
+Use environment variables:
+
+```env
+VEZILKA_API_KEY=
+VEZILKA_BASE_URL=https://litellm.vezilka.ai/v1
+VEZILKA_CHAT_MODEL=qwen4-1
+VEZILKA_EMBEDDING_MODEL=
+
+SUPABASE_URL=
+SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+
+DATABASE_URL=
+
+FRONTEND_URL=
+```
+
+Create `.env.example` files without real credentials.
+
+Never commit API keys, passwords or service-role keys.
+
+Never expose the VEZILKA API key or Supabase service-role key to the frontend.
+
+---
+
+# 4. VISUAL DESIGN AND USER EXPERIENCE
+
+## Design reference
+
+The application should resemble the visual identity and design language of the official VEZILKA website:
+
+https://vezilka.ai/
+
+Treat this website as the primary visual reference.
+
+Before implementing the frontend, inspect the live website and understand its visual language.
+
+The application should feel like a modern educational product that belongs to the VEZILKA ecosystem.
+
+Do not simply copy its website or reproduce its content.
+
+Instead, create a coherent study application inspired by its professional institutional identity.
+
+## Visual direction
+
+Use:
+
+- Clean, modern layouts.
+- White and light-neutral backgrounds.
+- Deep green as the primary brand color.
+- Restrained complementary colors.
+- Clear typography and readable headings.
+- Generous whitespace.
+- Subtle borders and shadows.
+- Consistent spacing.
+- Rounded cards and interface elements.
+- Simple, meaningful icons.
+- Clear visual hierarchy.
+
+Avoid:
+
+- Excessive gradients.
+- Excessive animations.
+- Overly colorful dashboards.
+- Generic AI chatbot aesthetics.
+- Excessively large decorative elements.
+- Cluttered interfaces.
+- Inconsistent card designs.
+- Unnecessary visual effects.
+
+The interface must be responsive and work properly on desktop, tablet and mobile.
+
+Use accessible contrast, clear focus states and sensible keyboard navigation.
+
+## Application branding
+
+Use a configurable application name rather than permanently hardcoding an unconfirmed brand name.
+
+Create a simple, professional text-based logo or temporary application mark.
+
+Do not use VEZILKA's official logo unless it is explicitly provided and authorized for use.
+
+## General layout
+
+Use:
+
+- A public landing page.
+- A responsive authenticated application layout.
+- A desktop sidebar for the main navigation.
+- A responsive mobile navigation menu.
+- Consistent page headers.
+- Reusable buttons, cards, dialogs, inputs and status indicators.
+
+---
+
+# 5. APPLICATION PAGES
+
+Implement the following pages.
+
+## 5.1 Landing page
+
+Create a professional public landing page.
+
+It should include:
+
+- Navigation bar.
+- Application identity.
+- Hero section.
+- Clear description of the platform.
+- Primary call to action to get started.
+- Explanation of how the platform works.
+- Main features.
+- A short section highlighting AI-powered learning.
+- Footer.
+
+The design should be consistent with the authenticated application.
+
+The landing page must not be a generic template. Design it specifically around the concept of transforming presentations into interactive study experiences.
+
+## 5.2 Registration and login
+
+Implement:
+
+- Registration.
+- Login.
+- Logout.
+- Form validation.
+- Error handling.
+- Authentication persistence.
+- Redirect to the dashboard after successful authentication.
+
+Use Supabase Auth.
+
+Do not implement password storage yourself.
+
+Users must be able to access only their own application data.
+
+## 5.3 Dashboard
+
+The dashboard is the default page after login.
+
+Include:
+
+- Welcome section.
+- Prominent Upload Presentation action.
+- Total presentations.
+- Total quizzes.
+- Total quiz attempts.
+- Recently uploaded presentations.
+- Recent study activity.
+- Quick access to continue studying.
+
+Avoid meaningless statistics and fake activity.
+
+Show appropriate empty states for new users.
+
+## 5.4 My Library
+
+Display the user's uploaded presentations.
+
+Each presentation should show:
+
+- Filename.
+- Upload date.
+- File type.
+- Quiz generation status.
+- Quiz question count.
+- Difficulty.
+- Relevant actions.
+
+Users should be able to:
+
+- Open a presentation.
+- Open its associated quiz.
+- View its quiz attempts.
+- Delete the presentation.
+
+Provide useful empty states and loading indicators.
+
+## 5.5 Upload Presentation
+
+Implement a dedicated upload workflow.
+
+Accepted file formats:
+
+- PDF.
+- PPTX.
+
+Maximum file size:
+
+10 MB.
+
+The user must be able to:
+
+1. Select a file.
+2. See the selected filename.
+3. Configure quiz difficulty.
+4. Configure question count.
+5. Start generation.
+6. See processing progress and status.
+7. Receive an understandable error if something fails.
+
+Quiz configuration:
+
+Difficulty:
+- Easy.
+- Medium.
+- Hard.
+
+Default difficulty: Medium.
+
+Question count:
+- Default: 10.
+- Minimum: 3.
+- Maximum: 20.
+
+All three supported question types must be represented in every generated quiz.
+
+The frontend should not pretend that generation has finished before the backend confirms it.
+
+## 5.6 Quiz page
+
+Create an intuitive quiz-taking interface.
+
+Requirements:
+
+- Display one question at a time.
+- Show question number and total question count.
+- Show a progress indicator.
+- Support all three question types.
+- Allow navigation between questions.
+- Allow users to change their answers before submission.
+- Display unanswered questions.
+- Allow users to review the quiz before submitting.
+- Require confirmation before final submission.
+
+Question types:
+
+1. Single-choice.
+2. Multiple-choice.
+3. True/False.
+
+Single-choice:
+- Use radio buttons.
+- Exactly one answer can be selected.
+
+Multiple-choice:
+- Use checkboxes.
+- More than one answer may be correct.
+- Clearly indicate that multiple answers can be selected.
+
+True/False:
+- Present two clear answer options.
+
+Do not reveal correct answers before submission.
+
+Persist answers appropriately so accidental navigation or refresh does not unnecessarily erase the user's progress.
+
+## 5.7 Results page
+
+After submission, show:
+
+- Final score.
+- Percentage.
+- Number of correct answers.
+- Number of incorrect answers.
+- Number of unanswered questions.
+- Completion date.
+- Detailed question-by-question review.
+
+For every question, show:
+
+- Original question.
+- User's selected answer.
+- Correct answer.
+- Whether the answer was correct or incorrect.
+- Explanation.
+
+Explanations are mandatory for all questions, including correctly answered questions.
+
+For multiple-choice questions, explain why each option is correct or incorrect.
+
+For true/false questions, explain the reasoning behind the correct judgment.
+
+Include actions:
+
+- Retake quiz.
+- Return to library.
+- Open AI chat.
+- View previous attempts.
+
+The result of a completed attempt must never change when revisited.
+
+## 5.8 Quiz attempt history
+
+Display all attempts belonging to a quiz.
+
+For each attempt show:
+
+- Attempt number.
+- Score.
+- Percentage.
+- Completion date.
+
+Users must be able to open any previous attempt and review its original answers and results.
+
+Never overwrite a previous attempt.
+
+## 5.9 AI chat
+
+Every quiz has exactly one dedicated AI chat.
+
+The chat should be accessible from the quiz and results pages.
+
+Create a clean conversational interface.
+
+Requirements:
+
+- Display previous messages.
+- Display user and AI messages differently.
+- Provide a message input.
+- Support sending messages.
+- Show loading states.
+- Handle failed requests.
+- Support long AI responses with readable formatting.
+- Automatically scroll to new messages where appropriate.
+
+The chat must be scoped to its associated quiz and presentation.
+
+The AI should help users understand the material, clarify concepts and explain quiz answers.
+
+## 5.10 Settings
+
+Implement a simple settings page.
+
+Include basic account information and logout.
+
+Do not introduce unnecessary profile customization features.
+
+---
+
+# 6. PRESENTATION PROCESSING
+
+This is one of the application's core workflows.
+
+When a user uploads a presentation:
+
+1. The frontend sends the file and quiz configuration to FastAPI.
+2. FastAPI validates the authenticated user.
+3. Validate file type and file size.
+4. Store the original file in a private Supabase Storage bucket.
+5. Extract text from the presentation.
+6. Preserve the logical order of the document.
+7. Divide the extracted text into meaningful chunks.
+8. Generate embeddings for the chunks using Qwen3 Embedding 0.6B.
+9. Store extracted content and chunks in the database.
+10. Prepare the dataset examples.
+11. Calculate the required question-type distribution.
+12. Generate quiz questions using Qwen4.
+13. Validate the generated quiz.
+14. Store the quiz and its questions.
+15. Mark the presentation as ready.
+16. Redirect the user to the quiz.
+
+## Document extraction
+
+For PDF:
+
+Use a reliable PDF text extraction library such as PyMuPDF.
+
+For PPTX:
+
+Use python-pptx.
+
+Extract text from:
+
+- Slide titles.
+- Text boxes.
+- Bullet points.
+- Tables where practical.
+
+Preserve slide ordering.
+
+For scanned or image-only PDF documents, detect when text extraction produces insufficient content.
+
+The VEZILKA gateway provides dots.mocr for OCR through its chat-completions endpoint, with image input and text output. Use it as an optional fallback if its actual image-input integration is available.
+
+Do not require OCR for ordinary text-based PDFs.
+
+If a presentation cannot be processed, explain the problem and allow the user to retry.
+
+Do not silently generate quizzes from empty or insufficient extracted content.
+
+## Processing status
+
+Maintain a clear processing state.
+
+Recommended statuses:
+
+- uploaded
+- extracting
+- embedding
+- generating
+- validating
+- ready
+- failed
+
+Expose processing status through the API.
+
+For a hackathon prototype, a straightforward background-task approach is sufficient. Do not introduce a distributed task queue unless genuinely necessary.
+
+Avoid duplicate quiz creation if a request is retried.
+
+---
+
+# 7. QUIZ GENERATION
+
+## General rules
+
+Generate exactly one quiz per uploaded presentation.
+
+Each presentation can have only one associated quiz.
+
+A quiz contains between 3 and 20 questions.
+
+Default question count: 10.
+
+Default difficulty: Medium.
+
+Supported question types are mandatory:
+
+- Single-choice.
+- Multiple-choice.
+- True/False.
+
+Users cannot disable question types.
+
+## Dataset integration
+
+Use the VEZILKA FINKI Exam Questions dataset.
+
+According to the VEZILKA presentation, this dataset contains:
+
+- 240 Macedonian exam questions.
+- Correct answers.
+- Questions from four FINKI courses.
+- Multiple-choice, numerical, cloze, matching and essay formats.
+
+The application should use the dataset as a source of question-generation examples.
+
+IMPORTANT DATASET CONSTRAINT:
+
+The dataset description does not explicitly establish the existence of true/false questions or distinguish single-choice from multiple-choice.
+
+Therefore:
+
+1. Inspect the actual dataset files and schema before implementing dataset preprocessing.
+2. Do not assume that all required question types already exist.
+3. Identify which source examples are valid single-choice or multiple-choice examples.
+4. Exclude unsupported numerical, cloze, matching and essay formats from the filtered examples.
+5. If the dataset does not contain native true/false examples, derive appropriate true/false examples only from facts supported by the source questions and their answers, and clearly treat these as derived examples rather than original dataset records.
+6. Do not invent source records or misrepresent synthetic examples as original dataset examples.
+7. Keep the preprocessing reproducible.
+
+The original dataset's licence and redistribution conditions must be respected. Do not assume that public availability automatically permits redistribution.
+
+## Question distribution
+
+Question-type proportions must be based on the filtered dataset, not arbitrary hardcoded percentages.
+
+The backend must:
+
+1. Calculate the proportions of the supported question types.
+2. Calculate how many questions of each type are required for the requested quiz size.
+3. Use a consistent rounding method.
+4. Ensure the counts add up exactly to the requested question count.
+5. Ensure all three types are represented.
+
+If the filtered dataset does not provide valid examples for all three types, use the derived-example procedure described above and document the limitation.
+
+Do not let the LLM freely decide the question distribution.
+
+The backend calculates the distribution and provides the exact required counts to the generation model.
+
+## Difficulty
+
+Easy:
+- Focus on fundamental concepts.
+- Test direct understanding and basic recall.
+
+Medium:
+- Test understanding, interpretation and application.
+- Include reasonable conceptual distinctions.
+
+Hard:
+- Test deeper understanding.
+- Require combining concepts or applying knowledge in less obvious situations.
+
+Difficulty must be reflected in the actual question content, not merely its label.
+
+## Content grounding
+
+Questions must be based primarily on the uploaded presentation.
+
+The model must not invent facts, definitions or concepts.
+
+Questions should:
+
+- Be clear.
+- Have one unambiguous interpretation.
+- Be relevant to the presentation.
+- Avoid duplicate concepts.
+- Avoid trivial wording tricks.
+- Have plausible distractors.
+- Have exactly defined correct answers.
+
+For every generated question, store:
+
+- Question text.
+- Question type.
+- Answer options where applicable.
+- Correct answer or correct answers.
+- Explanation.
+- Difficulty.
+- Relevant source context or slide reference where available.
+
+## Structured generation
+
+Require the LLM to return structured JSON.
+
+Use a strict schema and validate the output with Pydantic.
+
+Example conceptual structure:
+
+```json
+{
+  "questions": [
+    {
+      "question_text": "Example question",
+      "question_type": "single_choice",
+      "difficulty": "medium",
+      "options": [
+        {
+          "id": "a",
+          "text": "Option A"
+        },
+        {
+          "id": "b",
+          "text": "Option B"
+        }
+      ],
+      "correct_answers": ["a"],
+      "explanation": "Explanation of the correct answer.",
+      "source_reference": "Slide 3"
+    }
+  ]
+}
+```
+
+Use equivalent structures for multiple-choice and true/false questions.
+
+For true/false, use an explicit boolean answer representation or consistent option identifiers.
+
+Validate:
+
+- Exact question count.
+- Required question-type counts.
+- Valid question types.
+- Valid answer identifiers.
+- Correct-answer existence.
+- Exactly one correct answer for single-choice.
+- One or more correct answers for multiple-choice.
+- Valid boolean semantics for true/false.
+- Non-empty explanations.
+- No malformed or duplicate questions.
+
+If the model returns invalid output, attempt a limited repair or regeneration.
+
+Never save an invalid quiz as ready.
+
+Do not rely on prompt instructions alone to enforce these constraints.
+
+---
+
+# 8. QUIZ GRADING AND ATTEMPTS
+
+Grading must be deterministic and implemented in Python.
+
+Do not ask the LLM to calculate scores.
+
+## Single-choice
+
+Compare the submitted answer identifier with the correct answer identifier.
+
+The answer is correct only when they match.
+
+## Multiple-choice
+
+Compare the complete submitted answer set with the complete correct answer set.
+
+The answer is correct only when both sets match.
+
+Do not award partial credit in V1.
+
+## True/False
+
+Compare the submitted boolean value with the correct boolean value.
+
+## Score
+
+Calculate:
+
+- Correct answer count.
+- Incorrect answer count.
+- Unanswered question count.
+- Total score.
+- Percentage.
+
+Use:
+
+`percentage = (correct_answers / total_questions) * 100`
+
+Store the original result when the attempt is submitted.
+
+## Retaking quizzes
+
+Users can retake the same quiz any number of times.
+
+Every retake creates a new attempt.
+
+An attempt stores:
+
+- Quiz ID.
+- User ID.
+- Attempt number or creation timestamp.
+- Submitted answers.
+- Score.
+- Percentage.
+- Correct and incorrect counts.
+- Completion date.
+
+Previous attempts must never be overwritten.
+
+A completed attempt is immutable.
+
+Reopening a previous attempt must show exactly the same original result.
+
+---
+
+# 9. QUESTION EXPLANATIONS
+
+Every question must have an explanation.
+
+This includes correctly answered questions.
+
+The explanations should be generated or prepared during quiz generation, then stored with the question.
+
+The results page should not need to generate explanations again every time a user opens an attempt.
+
+For single-choice:
+
+Explain why the correct answer is correct.
+
+For multiple-choice:
+
+Explain why each option is correct or incorrect.
+
+For true/false:
+
+Explain the reasoning behind the correct judgment.
+
+Explanations must be grounded in the presentation.
+
+Do not produce explanations that contradict the correct answer or source material.
+
+---
+
+# 10. AI CHAT AND RETRIEVAL
+
+This is another core feature.
+
+Every quiz has exactly one dedicated AI chat.
+
+A quiz's chat must only access information associated with that quiz.
+
+## Allowed context
+
+The chatbot may use:
+
+1. The original presentation content associated with the quiz.
+2. The generated quiz and its questions.
+3. The correct answers and stored explanations.
+4. The user's answers and results from the relevant attempts.
+5. The conversation history of that quiz.
+
+It must not access:
+
+- Other presentations.
+- Other quizzes.
+- Other users' data.
+- Unrelated conversations.
+- Arbitrary private database records.
+
+## Retrieval architecture
+
+Use Qwen3 Embedding 0.6B and Supabase pgvector.
+
+When the user sends a message:
+
+1. Authenticate the user.
+2. Verify access to the quiz.
+3. Retrieve the associated presentation.
+4. Generate an embedding for the user's message.
+5. Search for relevant presentation chunks.
+6. Restrict retrieval to the associated presentation.
+7. Retrieve the relevant quiz questions and correct answers.
+8. Retrieve relevant attempt information when applicable.
+9. Retrieve the quiz's chat history.
+10. Construct the prompt.
+11. Send the request to Qwen4.
+12. Save the user message and AI response.
+13. Return the response to the frontend.
+
+Do not search across the entire user's library.
+
+Every retrieval query must be scoped to the correct presentation and quiz.
+
+## Chatbot system behavior
+
+The chatbot should behave like a helpful study tutor.
+
+It should:
+
+- Explain difficult concepts in accessible language.
+- Clarify presentation material.
+- Explain why answers are correct or incorrect.
+- Help users understand mistakes.
+- Answer follow-up questions.
+- Refer to relevant presentation content where possible.
+- Avoid unnecessary verbosity.
+- Be supportive without simply giving away answers when the user is clearly asking for help understanding a concept.
+
+It must not claim that information appears in the presentation when it does not.
+
+If the presentation does not contain enough information to answer a question, clearly say so.
+
+The chatbot should prioritize the uploaded material rather than inventing content.
+
+If general knowledge is used as an additional explanation, clearly distinguish it from what the presentation states.
+
+## Chat persistence
+
+Store messages in the database.
+
+The chat history must remain available when the user leaves the page and returns.
+
+All messages must belong to the correct quiz chat.
+
+The application should maintain one chat per quiz, not create a new chat for every attempt.
+
+When a user asks about a particular attempt, provide the relevant attempt's answers and results as context without mixing unrelated attempts.
+
+---
+
+# 11. DATABASE DESIGN
+
+Use Supabase PostgreSQL.
+
+Use UUID primary keys where appropriate.
+
+Use timestamps for creation and modification tracking.
+
+Use foreign keys and appropriate indexes.
+
+The following entities are required.
+
+## 11.1 Authentication users
+
+Use Supabase Auth's `auth.users` as the source of truth.
+
+An additional profiles table is optional and should only be created if application-specific profile information is needed.
+
+## 11.2 Presentations
+
+Fields:
+
+- id
+- user_id
+- filename
+- storage_path
+- file_type
+- file_size
+- extracted_text
+- processing_status
+- processing_error
+- created_at
+- updated_at
+
+A presentation belongs to exactly one user.
+
+## 11.3 Quizzes
+
+Fields:
+
+- id
+- presentation_id
+- user_id
+- title
+- difficulty
+- question_count
+- generation_status
+- generation_metadata
+- created_at
+
+Enforce one quiz per presentation using a unique constraint on `presentation_id`.
+
+## 11.4 Questions
+
+Fields:
+
+- id
+- quiz_id
+- question_text
+- question_type
+- difficulty
+- options
+- correct_answers
+- explanation
+- source_reference
+- position
+- created_at
+
+Use JSONB for options and correct-answer data if this keeps the schema simple and consistent.
+
+Validate the JSON structure in the backend.
+
+## 11.5 Quiz attempts
+
+Fields:
+
+- id
+- quiz_id
+- user_id
+- score
+- percentage
+- correct_count
+- incorrect_count
+- unanswered_count
+- started_at
+- completed_at
+
+Every retake creates a separate record.
+
+## 11.6 Attempt answers
+
+Fields:
+
+- id
+- attempt_id
+- question_id
+- selected_answers
+- is_correct
+
+Enforce one answer record per question per attempt.
+
+## 11.7 Quiz chats
+
+Fields:
+
+- id
+- quiz_id
+- user_id
+- created_at
+- updated_at
+
+Enforce one chat per quiz.
+
+## 11.8 Chat messages
+
+Fields:
+
+- id
+- chat_id
+- role
+- content
+- attempt_id (nullable)
+- created_at
+
+Roles should include user and assistant.
+
+## 11.9 Document chunks
+
+Fields:
+
+- id
+- presentation_id
+- chunk_index
+- content
+- embedding
+- metadata
+- created_at
+
+Use pgvector.
+
+Verify the embedding dimension from the actual model response before defining the vector column.
+
+## Database relationships
+
+- One user has many presentations.
+- One presentation has one quiz.
+- One quiz has many questions.
+- One quiz has many attempts.
+- One attempt has many attempt answers.
+- One quiz has one chat.
+- One chat has many messages.
+- One presentation has many document chunks.
+
+Use cascading deletion where appropriate.
+
+Deleting a presentation should delete its quiz, questions, attempts, attempt answers, chat messages, chat and document chunks.
+
+Deleting a user's account should clean up their associated application data and stored files.
+
+Implement the database schema through version-controlled Supabase migrations.
+
+---
+
+# 12. BACKEND ARCHITECTURE
+
+Use a modular monolith.
+
+Do not create microservices.
+
+Organize the FastAPI backend into modules with clear responsibilities.
+
+Suggested structure:
+
+```text
+backend/
+│
+├── app/
+│   ├── main.py
+│   │
+│   ├── api/
+│   │   ├── dependencies.py
+│   │   └── routes/
+│   │       ├── auth.py
+│   │       ├── users.py
+│   │       ├── presentations.py
+│   │       ├── quizzes.py
+│   │       ├── attempts.py
+│   │       ├── chat.py
+│   │       └── dashboard.py
+│   │
+│   ├── core/
+│   │   ├── config.py
+│   │   ├── security.py
+│   │   └── exceptions.py
+│   │
+│   ├── models/
+│   │
+│   ├── schemas/
+│   │
+│   ├── repositories/
+│   │
+│   ├── services/
+│   │   ├── presentation_service.py
+│   │   ├── quiz_service.py
+│   │   ├── grading_service.py
+│   │   ├── attempt_service.py
+│   │   └── chat_service.py
+│   │
+│   ├── ai/
+│   │   ├── vezilka_client.py
+│   │   ├── embeddings.py
+│   │   ├── quiz_generator.py
+│   │   ├── explanation_generator.py
+│   │   ├── chat_generator.py
+│   │   └── prompts/
+│   │
+│   └── document_processing/
+│       ├── pdf_extractor.py
+│       ├── pptx_extractor.py
+│       ├── chunker.py
+│       └── processor.py
+│
+├── tests/
+├── requirements.txt
+├── Dockerfile
+└── .env.example
+```
+
+Adjust the structure if a simpler arrangement is more appropriate, but preserve the separation of responsibilities.
+
+## Backend conventions
+
+- Use dependency injection where useful.
+- Use Pydantic schemas for requests and responses.
+- Use centralized configuration.
+- Use consistent error handling.
+- Use asynchronous endpoints when appropriate.
+- Avoid blocking the event loop with expensive synchronous operations.
+- Use clear type annotations.
+- Avoid unnecessary abstractions.
+- Keep AI prompts in separate files or dedicated modules.
+- Keep database logic out of route handlers.
+
+---
+
+# 13. API DESIGN
+
+Use REST endpoints under:
+
+`/api/v1`
+
+Implement the following endpoint structure.
+
+## Authentication and users
+
+- `POST /api/v1/auth/verify`
+- `GET /api/v1/users/me`
+- `DELETE /api/v1/users/me`
+
+Supabase handles registration, login and logout.
+
+The backend verifies the Supabase access token on protected endpoints.
+
+## Presentations
+
+- `POST /api/v1/presentations`
+- `GET /api/v1/presentations`
+- `GET /api/v1/presentations/{id}`
+- `GET /api/v1/presentations/{id}/file`
+- `DELETE /api/v1/presentations/{id}`
+
+Uploading a presentation should initiate the processing and quiz generation workflow.
+
+## Quizzes
+
+- `GET /api/v1/quizzes`
+- `GET /api/v1/quizzes/{id}`
+- `POST /api/v1/quizzes/{id}/generate`
+
+The generate endpoint should be used for retrying failed generation when appropriate.
+
+## Attempts
+
+- `POST /api/v1/quizzes/{id}/attempts`
+- `GET /api/v1/quizzes/{id}/attempts`
+- `GET /api/v1/attempts/{id}`
+- `POST /api/v1/attempts/{id}/submit`
+
+## Chat
+
+- `GET /api/v1/quizzes/{id}/chat`
+- `POST /api/v1/quizzes/{id}/chat/messages`
+
+## Dashboard and library
+
+- `GET /api/v1/dashboard`
+- `GET /api/v1/library`
+
+Use appropriate HTTP status codes.
+
+Use pagination for list endpoints.
+
+Use consistent response structures and error formats.
+
+Document endpoints through FastAPI's Swagger/OpenAPI documentation.
+
+Do not expose internal stack traces or secret values in API responses.
+
+---
+
+# 14. FRONTEND ARCHITECTURE
+
+Use a maintainable React structure.
+
+Suggested layout:
+
+```text
+frontend/
+│
+├── src/
+│   ├── components/
+│   │   ├── ui/
+│   │   ├── layout/
+│   │   ├── dashboard/
+│   │   ├── presentations/
+│   │   ├── quizzes/
+│   │   ├── results/
+│   │   └── chat/
+│   │
+│   ├── pages/
+│   │   ├── LandingPage.tsx
+│   │   ├── LoginPage.tsx
+│   │   ├── RegisterPage.tsx
+│   │   ├── DashboardPage.tsx
+│   │   ├── LibraryPage.tsx
+│   │   ├── UploadPage.tsx
+│   │   ├── QuizPage.tsx
+│   │   ├── ResultsPage.tsx
+│   │   ├── AttemptHistoryPage.tsx
+│   │   ├── ChatPage.tsx
+│   │   └── SettingsPage.tsx
+│   │
+│   ├── layouts/
+│   ├── services/
+│   │   ├── api.ts
+│   │   ├── auth.ts
+│   │   ├── presentations.ts
+│   │   ├── quizzes.ts
+│   │   ├── attempts.ts
+│   │   └── chat.ts
+│   │
+│   ├── hooks/
+│   ├── contexts/
+│   ├── types/
+│   ├── utils/
+│   ├── App.tsx
+│   └── main.tsx
+│
+├── public/
+├── package.json
+└── .env.example
+```
+
+Use this as a guideline rather than a rigid requirement.
+
+Use a consistent API client that:
+
+- Adds the Supabase access token.
+- Handles API errors.
+- Uses the configured backend URL.
+- Provides typed responses where practical.
+
+Do not place API requests directly throughout UI components.
+
+Use React Router for navigation.
+
+Protect authenticated routes.
+
+Handle authentication state changes correctly.
+
+---
+
+# 15. SECURITY REQUIREMENTS
+
+This is a hackathon prototype, so implement basic but meaningful security.
+
+Do not build an unnecessarily complicated enterprise security architecture.
+
+Mandatory safeguards:
+
+1. Supabase Auth for authentication.
+2. Validate Supabase JWTs in the backend.
+3. Supabase Row Level Security for user-owned records.
+4. Verify ownership in backend service operations.
+5. Private file storage.
+6. Validate uploaded file types and sizes.
+7. Keep API keys in backend environment variables.
+8. Never expose service-role keys to the frontend.
+9. Validate user input.
+10. Restrict chat retrieval to the correct presentation and quiz.
+11. Avoid logging credentials or sensitive file contents.
+12. Apply basic request limits to expensive AI endpoints.
+
+The frontend must not be treated as a security boundary.
+
+Do not rely only on frontend route protection.
+
+---
+
+# 16. ERROR HANDLING AND RELIABILITY
+
+The application should handle expected failures gracefully.
+
+Examples:
+
+- Invalid file type.
+- File larger than 10 MB.
+- Empty or unreadable presentation.
+- OCR failure.
+- Embedding API failure.
+- Qwen4 generation failure.
+- Malformed AI output.
+- Invalid quiz.
+- Expired authentication token.
+- Database error.
+- Storage error.
+- Network interruption.
+- Chat generation failure.
+
+Provide useful user-facing messages.
+
+Do not expose technical stack traces to users.
+
+For generation failures:
+
+- Preserve enough processing information to diagnose the issue.
+- Allow retry.
+- Avoid creating duplicate quizzes.
+- Do not mark an invalid quiz as ready.
+
+For chat failures:
+
+- Preserve the user's message where possible.
+- Avoid storing a fabricated assistant response.
+- Allow retry.
+
+Use loading states and clear feedback throughout the interface.
+
+---
+
+# 17. DEPLOYMENT
+
+Use Render and Supabase.
+
+## Frontend
+
+Deploy as a Render Static Site.
+
+Build command:
+
+`npm install && npm run build`
+
+Publish directory:
+
+`dist`
+
+Configure the frontend environment variables.
+
+Ensure React Router works with client-side routing and refreshes.
+
+## Backend
+
+Deploy as a Render Web Service.
+
+Use a Dockerfile if needed.
+
+Configure:
+
+- VEZILKA API key.
+- VEZILKA model identifiers.
+- Supabase URL.
+- Supabase credentials.
+- Database connection.
+- Frontend origin.
+
+Configure CORS for the deployed frontend.
+
+Do not use wildcard CORS in production configuration.
+
+## Supabase
+
+Create:
+
+- Database schema.
+- Foreign keys and indexes.
+- Row Level Security policies.
+- Private storage bucket.
+- pgvector extension.
+- Vector search function if required.
+
+Provide SQL migrations that can be executed reproducibly.
+
+---
+
+# 18. TESTING REQUIREMENTS
+
+Testing is essential. Do not consider the application finished merely because the frontend renders.
+
+Create backend tests for:
+
+- File validation.
+- PDF extraction.
+- PPTX extraction.
+- Quiz schema validation.
+- Question-type validation.
+- Question distribution.
+- Deterministic grading.
+- Multiple-choice exact-set grading.
+- Attempt creation.
+- Attempt immutability.
+- User ownership checks.
+- Chat context isolation.
+
+Create frontend tests for critical components and workflows where practical.
+
+Test the main end-to-end workflows:
+
+### Workflow A: New user
+
+1. Register.
+2. Log in.
+3. Open dashboard.
+4. Upload a presentation.
+5. Generate a quiz.
+6. Start the quiz.
+7. Submit answers.
+8. Review results.
+
+### Workflow B: Retaking a quiz
+
+1. Open an existing quiz.
+2. Start a new attempt.
+3. Submit different answers.
+4. Verify a new attempt is created.
+5. Verify the previous attempt remains unchanged.
+6. Review both attempts.
+
+### Workflow C: AI chat
+
+1. Open a quiz.
+2. Send a question about the presentation.
+3. Receive an AI response.
+4. Refresh the page.
+5. Verify chat history remains.
+6. Ask about an incorrect answer.
+7. Verify the assistant uses the correct attempt context.
+
+### Workflow D: Data isolation
+
+1. Create two test users.
+2. Upload separate presentations.
+3. Verify that neither user can access the other's presentations, quizzes, attempts or chat.
+4. Verify that vector retrieval cannot cross presentation boundaries.
+
+### Workflow E: Failure handling
+
+Test invalid file formats, oversized files, extraction failures, invalid AI responses and API failures.
+
+Do not claim tests have passed unless they have actually been executed.
+
+---
+
+# 19. IMPLEMENTATION STRATEGY
+
+Work incrementally.
+
+Do not generate the entire application in one enormous, unverified code dump.
+
+Follow this implementation order.
+
+## Phase 1 — Project foundation
+
+- Inspect the existing repository.
+- Identify existing code and dependencies.
+- Set up the monorepo.
+- Configure React, TypeScript, Vite and Tailwind.
+- Configure FastAPI.
+- Configure environment variables.
+- Establish frontend-backend communication.
+- Create basic application layouts.
+
+Deliverable: Both frontend and backend run locally.
+
+## Phase 2 — Supabase and authentication
+
+- Configure Supabase.
+- Create database migrations.
+- Configure authentication.
+- Implement protected backend routes.
+- Implement frontend authentication.
+- Implement Row Level Security.
+- Test ownership isolation.
+
+Deliverable: Users can register, log in and access their own protected application.
+
+## Phase 3 — Presentation management
+
+- Implement file upload.
+- Implement file validation.
+- Implement private storage.
+- Implement PDF and PPTX extraction.
+- Store extracted content.
+- Implement processing status.
+- Implement the library.
+
+Deliverable: Users can upload and manage presentations.
+
+## Phase 4 — AI integration
+
+- Implement the VEZILKA client.
+- Verify model identifiers.
+- Test Qwen4 generation.
+- Test embedding generation.
+- Implement chunking.
+- Implement pgvector storage and retrieval.
+- Prepare and filter the dataset.
+- Implement question distribution.
+- Implement structured quiz generation.
+- Implement quiz validation.
+
+Deliverable: A presentation can be transformed into a valid stored quiz.
+
+## Phase 5 — Quiz experience
+
+- Implement quiz display.
+- Implement all question types.
+- Implement answer navigation.
+- Implement review before submission.
+- Implement deterministic grading.
+- Implement result storage.
+- Implement detailed explanations.
+- Implement attempt history.
+- Implement retakes.
+
+Deliverable: Users can complete quizzes and review multiple attempts.
+
+## Phase 6 — AI chat
+
+- Implement one chat per quiz.
+- Implement scoped retrieval.
+- Implement attempt-aware context.
+- Implement Qwen4 responses.
+- Implement message persistence.
+- Implement the chat interface.
+
+Deliverable: Users can discuss their study material and quiz answers with AI.
+
+## Phase 7 — Dashboard and visual refinement
+
+- Finish dashboard.
+- Finish library.
+- Finish settings.
+- Refine landing page.
+- Apply the VEZILKA-inspired design consistently.
+- Add responsive behavior.
+- Add loading, error and empty states.
+- Polish interactions.
+
+Deliverable: A complete and coherent application.
+
+## Phase 8 — Testing and deployment
+
+- Run backend tests.
+- Run frontend tests.
+- Run end-to-end workflows.
+- Fix identified issues.
+- Prepare Render configuration.
+- Prepare Supabase migrations.
+- Write setup documentation.
+- Verify deployment instructions.
+
+Deliverable: A functional prototype ready for demonstration.
+
+---
+
+# 20. CODING AND QUALITY RULES
+
+Follow these rules throughout implementation.
+
+1. Write real, executable code.
+2. Do not use fake API responses as a substitute for actual integration.
+3. Do not hardcode quiz results.
+4. Do not hardcode user data.
+5. Do not use mock data in the completed production workflows.
+6. Use mock data only when developing isolated UI components or tests.
+7. Keep frontend and backend responsibilities separate.
+8. Use TypeScript types consistently.
+9. Use Python type annotations.
+10. Validate all external AI output.
+11. Keep database operations consistent.
+12. Use environment variables for configuration.
+13. Do not expose secrets.
+14. Do not duplicate business logic.
+15. Avoid oversized components and functions.
+16. Use reusable components where they genuinely improve maintainability.
+17. Keep the interface consistent.
+18. Handle loading, empty and error states.
+19. Avoid unnecessary dependencies.
+20. Do not introduce architectural complexity without a concrete reason.
+
+If an external service cannot be reached during development, implement the integration correctly, isolate the unavailable dependency and explain what configuration or credentials are needed. Do not pretend that the integration has been verified.
+
+If you encounter an existing project, inspect it before modifying anything. Preserve useful existing code and avoid unnecessarily replacing working implementations.
+
+---
+
+# 21. ACCEPTANCE CRITERIA
+
+The project is considered complete only when all the following conditions are satisfied.
+
+## Authentication
+
+- Users can register and log in.
+- Protected pages require authentication.
+- Users cannot access another user's data.
+
+## Presentations
+
+- PDF and PPTX uploads work.
+- The 10 MB limit is enforced.
+- Text extraction works.
+- Original files are stored privately.
+- Users can see their presentations in the library.
+- Users can delete presentations and associated data.
+
+## Quiz generation
+
+- Each presentation has exactly one quiz.
+- Difficulty configuration works.
+- Question-count configuration works.
+- Question counts range from 3 to 20.
+- All three supported question types are included.
+- Question distribution is calculated from the filtered dataset.
+- AI output is validated.
+- Invalid generation does not create a ready quiz.
+
+## Quiz experience
+
+- All three question types work.
+- Users can navigate questions.
+- Users can review before submission.
+- Answers are graded deterministically.
+- Results are calculated correctly.
+- Every question has an explanation.
+
+## Attempts
+
+- Users can retake quizzes indefinitely.
+- Each retake creates a new attempt.
+- Previous attempts remain unchanged.
+- Previous results can be reopened.
+
+## AI chat
+
+- Each quiz has one dedicated chat.
+- Chat history persists.
+- The AI uses the correct presentation and quiz.
+- Relevant attempt information is available.
+- Retrieval cannot access unrelated presentations.
+- The assistant acknowledges when information is absent from the source material.
+
+## Interface
+
+- All required pages exist.
+- Navigation works.
+- The visual design is consistent.
+- The application is responsive.
+- Loading, error and empty states are implemented.
+- The interface resembles the professional visual direction of VEZILKA.
+
+## Deployment
+
+- Frontend can be deployed to Render Static Site.
+- Backend can be deployed to Render Web Service.
+- Supabase migrations are provided.
+- Environment variables are documented.
+- The application can be configured and run using the README instructions.
+
+---
+
+# 22. FINAL INSTRUCTIONS TO CLAUDE
+
+Start by inspecting the existing repository and its files.
+
+Do not immediately begin generating random components.
+
+First:
+
+1. Understand the existing project structure.
+2. Identify whether any frontend, backend, dataset or configuration already exists.
+3. Identify missing requirements or technical blockers.
+4. Produce a concise implementation plan.
+5. Identify any external credentials or files that must be supplied.
+6. Begin implementation in the phases described above.
+
+Do not ask me to reconfirm requirements that are already explicitly defined in this specification.
+
+If a genuinely essential detail is missing, explain the issue and ask only the necessary question.
+
+Otherwise, make reasonable engineering decisions and continue.
+
+After completing each phase:
+
+- Summarize what was implemented.
+- List the files and modules created or modified.
+- Report tests executed and their actual results.
+- Identify any remaining issues.
+- Continue to the next phase.
+
+Do not leave core functionality as TODO comments or placeholder implementations.
+
+Do not claim the application is complete while critical workflows are still nonfunctional.
+
+**The ultimate objective is to deliver a fully working, visually polished AI-powered study platform that can be demonstrated during a college hackathon, with a clean architecture and genuine VEZILKA AI integration.**
+
+Prioritize functionality, correctness, reliability and visual quality over unnecessary complexity.
